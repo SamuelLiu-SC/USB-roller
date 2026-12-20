@@ -1,3 +1,16 @@
+/*
+setup: 
+
+
+2. Arduino IDE Setup
+
+Before uploading the code, configure your board settings in the Arduino IDE so your computer recognises it as a USB device:
+1. Select your board under Tools > Board (e.g., ESP32S3 Dev Module).
+2. Go to Tools > USB Mode and set it to USB-OTG (TinyUSB).
+3. Go to Tools > USB CDC On Boot and set it to Enabled (optional, helpful if you still want Serial Monitor output).
+
+*/
+
 #include "USB.h"
 #include "USBHIDMouse.h"
 
