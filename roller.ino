@@ -3,10 +3,15 @@
 
 USBHIDMouse Mouse;
 
-// Pin definitions for ESP32-S3 SuperMini
+// Rotary Encoder Pins
 const int pinCLK = 4;
 const int pinDT  = 5;
 const int pinSW  = 6;
+
+// RGB LED Pins
+const int pinRed   = 7;
+const int pinGreen = 8;
+const int pinBlue  = 9;
 
 // Quadrature state tracking
 uint8_t prevNextCode = 0;
@@ -16,19 +21,44 @@ uint16_t store = 0;
 int lastButtonState = HIGH;
 int buttonState = HIGH;
 unsigned long lastDebounceTime = 0;
-const unsigned long debounceDelay = 50; // 50ms debounce for push button
+const unsigned long debounceDelay = 50;
+
+// Non-blocking LED timer
+unsigned long ledActionTime = 0;
+const unsigned long ledFlashDuration = 80; // Flash duration in milliseconds
+bool ledActive = false;
+
+// Helper function to set RGB color (0-255)
+void setRGB(uint8_t r, uint8_t g, uint8_t b) {
+  // For Common-Cathode RGB LED. 
+  // If using Common-Anode (longest leg to 3V3), change to: analogWrite(pin, 255 - val)
+  analogWrite(pinRed, r);
+  analogWrite(pinGreen, g);
+  analogWrite(pinBlue, b);
+}
+
+void triggerLedFlash(uint8_t r, uint8_t g, uint8_t b) {
+  setRGB(r, g, b);
+  ledActionTime = millis();
+  ledActive = true;
+}
 
 void setup() {
   pinMode(pinCLK, INPUT_PULLUP);
   pinMode(pinDT, INPUT_PULLUP);
   pinMode(pinSW, INPUT_PULLUP);
 
+  pinMode(pinRed, OUTPUT);
+  pinMode(pinGreen, OUTPUT);
+  pinMode(pinBlue, OUTPUT);
+
   Mouse.begin();
   USB.begin();
+
+  // Set idle status color: Dim Blue
+  setRGB(0, 0, 15);
 }
 
-// Reads and validates rotary encoder transitions using a state table
-// Returns: 1 (clockwise), -1 (counter-clockwise), or 0 (bounce/invalid)
 int8_t readRotary() {
   static int8_t rot_enc_table[] = {0,1,1,0,1,0,0,1,1,0,0,1,0,1,1,0};
 
@@ -37,7 +67,6 @@ int8_t readRotary() {
   if (digitalRead(pinCLK)) prevNextCode |= 0x01;
   prevNextCode &= 0x0f;
 
-  // If valid state transition, store it
   if (rot_enc_table[prevNextCode]) {
     store <<= 4;
     store |= prevNextCode;
@@ -51,8 +80,12 @@ void loop() {
   // 1. Handle Debounced Scroll Wheel
   int8_t direction = readRotary();
   if (direction != 0) {
-    // Change 'direction' to '-direction' if scrolling is inverted
-    Mouse.move(0, 0, direction); 
+    Mouse.move(0, 0, direction);
+    if (direction > 0) {
+      triggerLedFlash(0, 200, 0); // Flash Green for Scroll Up
+    } else {
+      triggerLedFlash(200, 0, 0); // Flash Red for Scroll Down
+    }
   }
 
   // 2. Handle Debounced Middle-Click Button
@@ -66,8 +99,15 @@ void loop() {
       buttonState = reading;
       if (buttonState == LOW) {
         Mouse.click(MOUSE_MIDDLE);
+        triggerLedFlash(0, 150, 255); // Flash Cyan/Blue for Middle Click
       }
     }
   }
   lastButtonState = reading;
+
+  // 3. Reset LED back to Idle Dim Blue after flash finishes
+  if (ledActive && (millis() - ledActionTime >= ledFlashDuration)) {
+    setRGB(0, 0, 15);
+    ledActive = false;
+  }
 }
