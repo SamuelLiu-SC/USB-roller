@@ -1,7 +1,6 @@
 /*
 setup: 
 
-
 2. Arduino IDE Setup
 
 Before uploading the code, configure your board settings in the Arduino IDE so your computer recognises it as a USB device:
@@ -13,8 +12,10 @@ Before uploading the code, configure your board settings in the Arduino IDE so y
 
 #include "USB.h"
 #include "USBHIDMouse.h"
+#include "USBHIDKeyboard.h" // 1. Add the Keyboard library
 
 USBHIDMouse Mouse;
+USBHIDKeyboard Keyboard;    // 2. Declare the Keyboard object
 
 // Rotary Encoder Pins
 const int pinCLK = 4;
@@ -66,6 +67,7 @@ void setup() {
   pinMode(pinBlue, OUTPUT);
 
   Mouse.begin();
+  Keyboard.begin(); // 3. Initialise Keyboard
   USB.begin();
 
   // Set idle status color: Dim Blue
@@ -101,7 +103,7 @@ void loop() {
     }
   }
 
-  // 2. Handle Debounced Middle-Click Button
+  // 2. Handle Debounced Button -> Keyboard String
   int reading = digitalRead(pinSW);
   if (reading != lastButtonState) {
     lastDebounceTime = millis();
@@ -111,8 +113,12 @@ void loop() {
     if (reading != buttonState) {
       buttonState = reading;
       if (buttonState == LOW) {
-        Mouse.click(MOUSE_MIDDLE);
-        triggerLedFlash(0, 150, 255); // Flash Cyan/Blue for Middle Click
+        // 4. Send string instead of middle-click (change text as needed)
+        //Keyboard.print("Hello World"); 
+        // Tip: Use Keyboard.println("Hello World"); if you also want it to press Enter
+        Keyboard.println("xxxxxxxx");
+        
+        triggerLedFlash(0, 150, 255); // Flash Cyan/Blue for Button Press
       }
     }
   }
